@@ -37,6 +37,17 @@ describe('ScrapeIt operation catalog', () => {
 describe('ScrapeIt node properties', () => {
   const properties = buildScrapeitNodeProperties();
 
+  it('selects a valid default operation for every resource', () => {
+    const choices = properties.filter((property) => property.name === 'operation');
+
+    expect(choices).toHaveLength(SCRAPEIT_RESOURCES.length);
+    for (const choice of choices) {
+      expect(
+        choice.options?.some((option) => 'value' in option && option.value === choice.default),
+      ).toBe(true);
+    }
+  });
+
   it('should offer every catalog operation in its resource operation list', () => {
     for (const operation of SCRAPEIT_OPERATIONS) {
       const operationProperty = properties.find(

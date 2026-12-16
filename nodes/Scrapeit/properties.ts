@@ -27,6 +27,8 @@ export function buildScrapeitNodeProperties(): INodeProperties[] {
       (operation) => operation.resource === resource.value,
     );
 
+    const defaultOperation = operations[0]?.operation ?? '';
+
     return {
       displayName: 'Operation',
       name: 'operation',
@@ -39,7 +41,7 @@ export function buildScrapeitNodeProperties(): INodeProperties[] {
         action: operation.action,
         description: operation.description,
       })),
-      default: operations[0]?.operation ?? '',
+      default: defaultOperation,
     };
   });
 

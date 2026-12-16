@@ -160,6 +160,15 @@ describe('buildScrapeitRequest', () => {
     ).toEqual({ method: 'GET', url: '/api/v1/scrape/amazon/product', qs: { asin: 'B08G84P8ZX' } });
   });
 
+  it('preserves a saved crawl limit and omits the option when unset', () => {
+    const start = operation('crawler', 'start');
+    const urls = ['https://example.com'];
+
+    expect(start.options.find((item) => item.name === 'limit')?.default).toBe(50);
+    expect(buildScrapeitRequest(start, { urls, limit: 100 }).body).toEqual({ urls, limit: 100 });
+    expect(buildScrapeitRequest(start, { urls }).body).toEqual({ urls });
+  });
+
   it('should split crawler seed URLs and path patterns into arrays', () => {
     const request = buildScrapeitRequest(operation('crawler', 'start'), {
       urls: 'https://example.com/, https://example.com/blog\nhttps://example.com/docs,',
