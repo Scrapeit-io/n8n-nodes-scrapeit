@@ -1,0 +1,66 @@
+{
+  "name": "n8n-nodes-scrapeit",
+  "version": "0.1.2",
+  "description": "n8n community node for ScrapeIt: web scraping, Google Search, Google Maps, Amazon and website crawls through the ScrapeIt API.",
+  "keywords": [
+    "n8n-community-node-package",
+    "scrapeit",
+    "web scraping",
+    "google serp",
+    "google maps",
+    "amazon"
+  ],
+  "license": "MIT",
+  "homepage": "https://docs.scrapeit.io/products/integrations",
+  "author": {
+    "name": "ScrapeIt"
+  },
+  "engines": {
+    "node": ">=20.15"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-static-files.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm run test && pnpm run build"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/ScrapeitApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Scrapeit/Scrapeit.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "n8n-workflow": "2.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Scrapeit-io/n8n-nodes-scrapeit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Scrapeit-io/n8n-nodes-scrapeit/issues"
+  },
+  "packageManager": "pnpm@9.15.4",
+  "pnpm": {
+    "overrides": {
+      "n8n-workflow@2.16.0>zod": "4.6.7"
+    },
+    "patchedDependencies": {
+      "n8n-workflow@2.16.0": "patches/n8n-workflow@2.16.0.patch"
+    }
+  }
+}

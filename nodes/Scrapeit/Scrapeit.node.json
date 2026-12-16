@@ -1,0 +1,10 @@
+{
+  "node": "n8n-nodes-scrapeit.scrapeit",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Development", "Data & Storage"],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://docs.scrapeit.io/products/integrations#n8n" }],
+    "primaryDocumentation": [{ "url": "https://docs.scrapeit.io/products/integrations#n8n" }]
+  }
+}
