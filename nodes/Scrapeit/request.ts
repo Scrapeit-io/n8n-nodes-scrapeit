@@ -1,3 +1,5 @@
+import { jsonParse } from 'n8n-workflow';
+
 import type { ScrapeitHttpMethod, ScrapeitOperation } from './operations';
 import type { GenericValue, IDataObject } from 'n8n-workflow';
 
@@ -134,11 +136,10 @@ function toTextRequestValue(
 }
 
 function parseJsonObject(name: string, text: string): object | undefined {
-  let parsed: unknown;
+  const invalid = Symbol('invalid JSON');
+  const parsed = jsonParse<unknown>(text, { fallbackValue: invalid });
 
-  try {
-    parsed = JSON.parse(text);
-  } catch {
+  if (parsed === invalid) {
     throw new ScrapeitParameterError(`Parameter "${name}" must be valid JSON`);
   }
 

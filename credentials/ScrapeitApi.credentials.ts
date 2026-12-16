@@ -11,6 +11,11 @@ export const SCRAPEIT_DEFAULT_BASE_URL = 'https://api.scrapeit.io';
 export class ScrapeitApi implements ICredentialType {
   name = SCRAPEIT_CREDENTIAL_NAME;
 
+  icon = {
+    light: 'file:../nodes/Scrapeit/scrapeit.svg',
+    dark: 'file:../nodes/Scrapeit/scrapeit.svg',
+  } as const;
+
   displayName = 'ScrapeIt API';
 
   documentationUrl = 'https://docs.scrapeit.io/products/integrations#n8n';

@@ -13,19 +13,22 @@
   "license": "MIT",
   "homepage": "https://docs.scrapeit.io/products/integrations",
   "author": {
-    "name": "ScrapeIt"
+    "name": "ScrapeIt",
+    "email": "support@scrapeit.io"
   },
   "engines": {
     "node": ">=20.15"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.spec.*"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/copy-static-files.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "prepublishOnly": "pnpm run test && pnpm run build"
+    "prepublishOnly": "pnpm run test && pnpm run build",
+    "lint": "n8n-node lint"
   },
   "n8n": {
     "n8nNodesApiVersion": 1,
@@ -41,11 +44,14 @@
     "n8n-workflow": "*"
   },
   "devDependencies": {
+    "@n8n/node-cli": "1.6.4",
     "@types/node": "^22.10.5",
+    "eslint": "9.39.5",
     "n8n-workflow": "2.16.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.0.5",
+    "@typescript/native": "npm:typescript@^7.0.2"
   },
   "repository": {
     "type": "git",

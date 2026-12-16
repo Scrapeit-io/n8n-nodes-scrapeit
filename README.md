@@ -33,6 +33,8 @@ Parameter names match the [API reference](https://docs.scrapeit.io). Each output
 
 Start Crawl generates one key per execution, node iteration and item. For a full workflow replay, map a unique source event ID to **Options > Idempotency Key**. Include a step or item suffix when one event starts multiple crawls. The same key and input recover the original job for 24 hours.
 
+When you add **Page Limit** to Start Crawl, the input starts at 50 pages. Saved limits remain unchanged. If you leave this option out, the API applies its default.
+
 ## Example workflow
 
 Connect a Manual Trigger to ScrapeIt. Choose **Web Scraping** and **Scrape URL**, set the URL to `https://example.com`, select your credential, and execute the node. Inspect the returned item before connecting the next step. See the [request options](https://docs.scrapeit.io/products/web-scraping-api) and [credit costs](https://docs.scrapeit.io/guide/billing-and-credits).

@@ -1,6 +1,3 @@
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-
 import { generateZodSchema } from 'n8n-workflow';
 import { tsImport } from 'tsx/esm/api';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +11,7 @@ describe('n8n workflow parameter defaults', () => {
         // The workflow ESM build contains extensionless relative imports, which tsx resolves.
         const esm = (await tsImport(
           'n8n-workflow/dist/esm/from-ai-parse-utils.js',
-          pathToFileURL(resolve('package.json')).href,
+          import.meta.url,
         )) as Pick<typeof import('n8n-workflow'), 'generateZodSchema'>;
         makeSchema = esm.generateZodSchema;
       }

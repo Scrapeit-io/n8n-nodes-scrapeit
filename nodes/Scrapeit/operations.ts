@@ -91,7 +91,7 @@ const proxyCountryOption: INodeProperties = {
 };
 
 const marketCountryOption: INodeProperties = {
-  displayName: 'Country (gl)',
+  displayName: 'Market Country',
   name: 'gl',
   type: 'string',
   default: 'us',
@@ -100,7 +100,7 @@ const marketCountryOption: INodeProperties = {
 };
 
 const languageOption: INodeProperties = {
-  displayName: 'Language (hl)',
+  displayName: 'Interface Language',
   name: 'hl',
   type: 'string',
   default: 'en',
@@ -242,10 +242,10 @@ export const SCRAPEIT_OPERATIONS: readonly ScrapeitOperation[] = [
         type: 'options',
         options: [
           { name: 'Any Time', value: '' },
-          { name: 'Past Hour', value: 'hour' },
           { name: 'Past Day', value: 'day' },
-          { name: 'Past Week', value: 'week' },
+          { name: 'Past Hour', value: 'hour' },
           { name: 'Past Month', value: 'month' },
+          { name: 'Past Week', value: 'week' },
           { name: 'Past Year', value: 'year' },
         ],
         default: '',
@@ -282,7 +282,7 @@ export const SCRAPEIT_OPERATIONS: readonly ScrapeitOperation[] = [
         description: 'City, region or address to search in',
       },
       {
-        displayName: 'Map Centre (ll)',
+        displayName: 'Map Centre',
         name: 'll',
         type: 'string',
         default: '',
@@ -456,8 +456,8 @@ export const SCRAPEIT_OPERATIONS: readonly ScrapeitOperation[] = [
         name: 'limit',
         type: 'number',
         typeOptions: { minValue: 1, maxValue: 10000 },
-        default: 100,
-        description: 'Hard cap on processed pages',
+        default: 50,
+        description: 'Max number of results to return',
       },
       {
         displayName: 'Include Paths',

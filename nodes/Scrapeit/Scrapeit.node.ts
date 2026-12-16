@@ -37,7 +37,7 @@ export class Scrapeit implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'ScrapeIt',
     name: 'scrapeit',
-    icon: 'file:scrapeit.svg',
+    icon: { light: 'file:scrapeit.svg', dark: 'file:scrapeit.svg' },
     group: ['transform'],
     version: 1,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',

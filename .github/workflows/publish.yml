@@ -20,9 +20,12 @@ jobs:
         with:
           node-version: '24'
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm lint
+      - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
       - run: npm pack --ignore-scripts --dry-run
+      - run: npx --yes --ignore-scripts @n8n/scan-community-package@1.7.1 .
 
   publish:
     needs: verify
