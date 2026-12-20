@@ -1,0 +1,239 @@
+{
+  "name": "Save an Amazon price and availability snapshot by ASIN with ScrapeIt",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nUse this workflow to check one Amazon offer against a price ceiling. Run it manually to record a product, price, currency and availability. The price check only compares values when the offer and the target use the same currency. An offer below the ceiling still needs a stock check.\n\n### Setup\n1. Install the [verified ScrapeIt node](https://n8n.io/integrations/scrapeit/) on n8n Cloud or self-hosted n8n.\n2. Select a ScrapeIt API credential with `scrape:web` and `usage:read` in Get Amazon product.\n3. Edit the ASIN, marketplace, target currency and maximum price in Product settings. Use a positive number and a three-letter currency code.\n4. Run once and download amazon-price.json from the last node's Binary output. A standard lookup costs 15 credits before extras.\n\n### Customization\nKeep one file per observation. Compare the same variant and marketplace. Shipping and discounts can change the total at checkout.",
+        "color": 1,
+        "width": 474,
+        "height": 854
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000021",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -568,
+        -86
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Choose a listing and a price ceiling\nSet one ASIN and marketplace. The sample checks a USD 15 limit on amazon.com. The API only receives the marketplace and the ASIN.",
+        "color": 7,
+        "width": 704,
+        "height": 430
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000300",
+      "name": "Define a price check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -6
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Compare before exporting\nReview the decision, currency and availability. A missing price stays null. No conversion or purchase is made.",
+        "color": 7,
+        "width": 528,
+        "height": 430
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000022",
+      "name": "Evaluate the offer",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        664,
+        -6
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "5bd3707a-1884-4c33-8c71-123900000020",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000012",
+              "name": "asin",
+              "value": "B004YAVF8I",
+              "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000013",
+              "name": "marketplace",
+              "value": "amazon.com",
+              "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000301",
+              "name": "target_currency",
+              "value": "USD",
+              "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000302",
+              "name": "max_price",
+              "value": 15,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000014",
+      "name": "Product settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "amazon",
+        "operation": "product",
+        "asin": "={{ $json.asin }}",
+        "url": "",
+        "options": {
+          "domain": "={{ $json.marketplace }}"
+        }
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000015",
+      "name": "Get Amazon product",
+      "type": "n8n-nodes-scrapeit.scrapeit",
+      "typeVersion": 1,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000016",
+              "name": "captured_at_utc",
+              "value": "={{ $now.toUTC().toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000017",
+              "name": "product",
+              "value": "={{ { asin: $json.asin, domain: $json.domain, url: $json.url, title: $json.title, price: $json.price ?? null, currency: $json.currency ?? null, availability: $json.availability ?? null } }}",
+              "type": "object"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000303",
+              "name": "target_currency",
+              "value": "={{ $('Product settings').first().json.target_currency }}",
+              "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000304",
+              "name": "max_price",
+              "value": "={{ $('Product settings').first().json.max_price }}",
+              "type": "number"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000305",
+              "name": "price_check",
+              "value": "={{ !($('Product settings').first().json.max_price > 0) ? 'invalid_limit' : typeof $json.price !== 'number' ? 'missing_price' : !$json.currency || $json.currency !== $('Product settings').first().json.target_currency ? 'check_currency' : $json.price <= $('Product settings').first().json.max_price ? 'within_limit' : 'above_limit' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000018",
+      "name": "Record the offer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "once",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "amazon-price.json"
+        }
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000019",
+      "name": "Download price JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Product settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product settings": {
+      "main": [
+        [
+          {
+            "node": "Get Amazon product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Amazon product": {
+      "main": [
+        [
+          {
+            "node": "Record the offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record the offer": {
+      "main": [
+        [
+          {
+            "node": "Download price JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

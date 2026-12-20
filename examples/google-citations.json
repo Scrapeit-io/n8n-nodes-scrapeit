@@ -1,0 +1,229 @@
+{
+  "name": "Compare Google rankings with AI Overview citations using ScrapeIt",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nUse one Google search to check which pages rank and which ones appear in an AI Overview. A manual run captures one results page. The workflow preserves both lists and counts references with a resolved link. An absent overview is different from one with no usable links.\n\n### Setup\n1. Install the [verified ScrapeIt node](https://n8n.io/integrations/scrapeit/) on n8n Cloud or self-hosted n8n.\n2. Select a ScrapeIt API credential with `scrape:web` and `usage:read` in Search Google.\n3. Edit Search settings and execute the workflow. A standard search costs 30 credits before extras.\n4. Save google-search.json from the final node's Binary output. In the [citation checker](https://www.scrapeit.io/tools/ai-overview-citations.html), enter your target URL and open the file.\n\n### Customization\nKeep the same country, language and page number across runs. Save files separately to compare multiple searches.",
+        "color": 1,
+        "width": 474,
+        "height": 854
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000010",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -568,
+        -86
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Define a search\nChoose the query, country and language. This workflow requests one page with link resolution enabled.",
+        "color": 7,
+        "width": 704,
+        "height": 430
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000200",
+      "name": "Define the search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -6
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Save the search and count links\nThe full result stays under `data`. Check the reference counts before treating a missing link as a missing citation.",
+        "color": 7,
+        "width": 528,
+        "height": 430
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000011",
+      "name": "Review citation coverage",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        664,
+        -6
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "5bd3707a-1884-4c33-8c71-123900000009",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000001",
+              "name": "query",
+              "value": "coffee grinder",
+              "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000002",
+              "name": "market",
+              "value": "us",
+              "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000003",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000004",
+      "name": "Search settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "googleSearch",
+        "operation": "search",
+        "q": "={{ $json.query }}",
+        "options": {
+          "gl": "={{ $json.market }}",
+          "hl": "={{ $json.language }}",
+          "page": 1,
+          "resolve_links": true
+        }
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000005",
+      "name": "Search Google",
+      "type": "n8n-nodes-scrapeit.scrapeit",
+      "typeVersion": 1,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000006",
+              "name": "data",
+              "value": "={{ $json }}",
+              "type": "object"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000201",
+              "name": "overview_present",
+              "value": "={{ $json.ai_overview != null }}",
+              "type": "boolean"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000202",
+              "name": "references_total",
+              "value": "={{ ($json.ai_overview?.references ?? []).length }}",
+              "type": "number"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000203",
+              "name": "resolved_references",
+              "value": "={{ ($json.ai_overview?.references ?? []).filter(r => !!r.link).length }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000007",
+      "name": "Wrap search response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "once",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "google-search.json"
+        }
+      },
+      "id": "5bd3707a-1884-4c33-8c71-123900000008",
+      "name": "Download search JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Search settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search settings": {
+      "main": [
+        [
+          {
+            "node": "Search Google",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Google": {
+      "main": [
+        [
+          {
+            "node": "Wrap search response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wrap search response": {
+      "main": [
+        [
+          {
+            "node": "Download search JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

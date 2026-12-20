@@ -35,6 +35,17 @@ Start Crawl generates one key per execution, node iteration and item. For a full
 
 When you add **Page Limit** to Start Crawl, the input starts at 50 pages. Saved limits remain unchanged. If you leave this option out, the API applies its default.
 
+## Import a workflow
+
+The [two workflow templates](examples/README.md) start manually and use one ScrapeIt API request per run. Install the [verified node for n8n Cloud or self-hosted n8n](https://n8n.io/integrations/scrapeit/) and select your own credential after import.
+
+| What to check | Workflow JSON | What you can do with the result |
+| --- | --- | --- |
+| Google rankings and AI Overview citations | [Export one search](examples/google-citations.json) | Open the file in the [citation checker](https://www.scrapeit.io/tools/ai-overview-citations.html?utm_source=github&utm_medium=referral&utm_campaign=api_launch&utm_content=n8n_citations) to compare a URL's organic rank with its citations. |
+| Amazon price and availability | [Check a price ceiling](examples/amazon-price.json) | Check an offer against your budget. Keep missing prices and currency mismatches separate from offers within your limit. |
+
+For Markdown export, organic ranking rows and Google Maps listings, see [three more workflow templates](https://docs.scrapeit.io/products/integrations#workflow-templates).
+
 ## Example workflow
 
 Connect a Manual Trigger to ScrapeIt. Choose **Web Scraping** and **Scrape URL**, set the URL to `https://example.com`, select your credential, and execute the node. Inspect the returned item before connecting the next step. See the [request options](https://docs.scrapeit.io/products/web-scraping-api) and [credit costs](https://docs.scrapeit.io/guide/billing-and-credits).
