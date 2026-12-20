@@ -16,7 +16,11 @@ Start each workflow manually. Each run sends one request with the example settin
 
 ## Google Search and AI Overview citations
 
-Set the keyword, country and language in **Search settings**. The example runs a US English search for `coffee grinder` on page 1. Link resolution is enabled. The base cost is 30 credits.
+![Google ranking and AI Overview citation workflow](google-citations.png)
+
+Set the keyword, country, language and target URL in **Search settings**. Replace the sample URL with a page you want to check. The example runs a US English search for `coffee grinder` on page 1. Link resolution is enabled. The base cost is 30 credits.
+
+Read `organic_rank` and `citation_status` together. A page at position 4 can also be `cited`. If a link is missing and none of the known URLs match, the status is `unresolved`. An absent overview returns `no_overview`. A summary with no references returns `no_references`. Only a complete list without a match gives `not_cited`. This comparison ignores URL fragments and keeps the query string and trailing slash.
 
 The ScrapeIt node returns the API's inner `data` object. **Wrap search response** restores the outer field so the [browser citation checker](https://www.scrapeit.io/tools/ai-overview-citations.html?utm_source=github&utm_medium=referral&utm_campaign=api_launch&utm_content=n8n_citations) can read the file. Enter a target page URL in the checker, then choose **Open JSON files**. You can compare several searches together.
 
@@ -26,10 +30,12 @@ Check `overview_present` first. If it is true, compare `resolved_references` wit
 
 ## Amazon price and availability
 
+![Amazon price and currency workflow](amazon-price.png)
+
 Set the ASIN, marketplace, target currency and maximum price in **Product settings**. The example uses `B004YAVF8I` on `amazon.com` with a ceiling of 15 USD. A product lookup costs 15 credits before extras.
 
 Read `price_check` alongside availability. A USD offer at $15 qualifies as `within_limit`. At $15.01 it returns `above_limit`. A missing price gives `missing_price`. A missing or different currency gives `check_currency`. The workflow does no currency conversion. A zero or negative ceiling returns `invalid_limit`.
 
-The exported record keeps the returned ASIN, marketplace, URL, title, observed price, currency, availability and the time when n8n created the row in UTC. The workflow preserves missing prices as JSON null. A missing offer does not mean the product is free. Before comparing two runs, check that the ASIN, marketplace, variant and currency match. Shipping and discounts can change the total at checkout.
+With a 15 USD limit and a 14.25 USD offer, `budget_balance` is `0.75`. A negative amount shows how far the offer exceeds the limit. The record includes the returned ASIN, marketplace, URL, title, price, currency, availability and UTC capture time. Missing prices stay null. Before comparing two runs, check that the ASIN, marketplace, variant and currency match. Shipping and discounts can change the total at checkout.
 
 [Amazon product fields](https://docs.scrapeit.io/products/amazon-scraper) · [More examples for Markdown, rankings and Maps](https://docs.scrapeit.io/products/integrations#workflow-templates)

@@ -14,7 +14,7 @@ function resolve(value: unknown, data: object, settings: object = {}): unknown {
     return expression.resolveSimpleParameterValue(value, {
       $json: data,
       $: (name: string) => {
-        expect(name).toBe('Product settings');
+        expect(name).toBe('asin' in settings ? 'Product settings' : 'Search settings');
         return { first: () => ({ json: settings }) };
       },
       $now: { toUTC: () => ({ toISO: () => instant }) },
@@ -75,15 +75,19 @@ async function runExample(file: string, data: object, url: string, qs: object) {
 
 describe('Importable workflows with mocked HTTP responses', () => {
   it.each([
-    [null, 0, 0],
-    [{ references: [{ link: null }] }, 1, 0],
-    [{ references: [{ link: null }, { link: 'https://example.com' }] }, 2, 1],
-  ])('preserves the SERP envelope with overview %j', async (overview, total, resolved) => {
-    const data = { organic_results: [{ position: 2, link: 'https://example.com' }], ai_overview: overview };
+    [null, 0, 0, 'no_overview'],
+    [{ references: [] }, 0, 0, 'no_references'],
+    [{ references: [{ link: null }] }, 1, 0, 'unresolved'],
+    [{ references: [{ link: null }, { link: 'https://example.com' }] }, 2, 1, 'unresolved'],
+    [{ references: [{ link: 'https://example.com/grinders?alt=1' }] }, 1, 1, 'not_cited'],
+    [{ references: [{ link: null }, { link: 'https://example.com/grinders#coffee' }] }, 2, 1, 'cited'],
+  ])('preserves the SERP envelope with overview %j', async (overview, total, resolved, status) => {
+    const data = { organic_results: [{ position: 2, link: 'https://example.com/grinders' }], ai_overview: overview };
     const result = await runExample('./google-citations.json', data, '/api/v1/scrape/google/search',
       { q: 'coffee grinder', gl: 'us', hl: 'en', page: 1, resolve_links: true });
     expect(result).toEqual({
       data, overview_present: overview !== null, references_total: total, resolved_references: resolved,
+      target_url: 'https://example.com/grinders', organic_rank: '2', citation_status: status,
     });
   });
   it.each([
@@ -96,6 +100,7 @@ describe('Importable workflows with mocked HTTP responses', () => {
     const result = await runExample('./amazon-price.json', data, '/api/v1/scrape/amazon/product', qs);
     expect(result).toEqual({
       captured_at_utc: instant, product: data, target_currency: 'USD', max_price: 15, price_check: status,
+      budget_balance: typeof price === 'number' && currency === 'USD' ? (15 - price).toFixed(2) : 'unavailable',
     });
   });
 });

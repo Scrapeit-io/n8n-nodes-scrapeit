@@ -1,19 +1,19 @@
 {
-  "name": "Save an Amazon price and availability snapshot by ASIN with ScrapeIt",
+  "name": "Check an Amazon price against a budget and flag missing offers with ScrapeIt",
   "nodes": [
     {
       "parameters": {
-        "content": "### How it works\nUse this workflow to check one Amazon offer against a price ceiling. Run it manually to record a product, price, currency and availability. The price check only compares values when the offer and the target use the same currency. An offer below the ceiling still needs a stock check.\n\n### Setup\n1. Install the [verified ScrapeIt node](https://n8n.io/integrations/scrapeit/) on n8n Cloud or self-hosted n8n.\n2. Select a ScrapeIt API credential with `scrape:web` and `usage:read` in Get Amazon product.\n3. Edit the ASIN, marketplace, target currency and maximum price in Product settings. Use a positive number and a three-letter currency code.\n4. Run once and download amazon-price.json from the last node's Binary output. A standard lookup costs 15 credits before extras.\n\n### Customization\nKeep one file per observation. Compare the same variant and marketplace. Shipping and discounts can change the total at checkout.",
+        "content": "### How it works\nCheck a single Amazon offer against your budget. The report keeps the price, currency, availability and time in UTC, then calculates the amount left in your budget. A negative balance means the offer exceeds your limit. A missing price or a different currency gets a separate review status.\n\n### Setup\n1. Install [n8n-nodes-scrapeit](https://docs.scrapeit.io/products/integrations#n8n) on n8n Cloud or self-hosted n8n. Tested on n8n 2.50.14 with node package 0.1.2.\n2. Select your ScrapeIt API credential with `scrape:web` and `usage:read` in Get Amazon product.\n3. In Product settings, enter an ASIN, marketplace, three-letter currency and positive price ceiling. Run once for 15 base credits.\n4. Save amazon-price.json from the last node’s Binary output. If the request fails, check your key and credit balance before retrying.\n\n### Customization\nCheck stock, shipping and discounts separately. Use the same variant and marketplace across runs. No currency conversion or purchase takes place.\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/amazon-price.png)",
         "color": 1,
-        "width": 474,
-        "height": 854
+        "width": 555,
+        "height": 1030
       },
       "id": "5bd3707a-1884-4c33-8c71-123900000021",
       "name": "Start here",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -568,
+        -655,
         -86
       ]
     },
@@ -35,7 +35,7 @@
     },
     {
       "parameters": {
-        "content": "## Compare before exporting\nReview the decision, currency and availability. A missing price stays null. No conversion or purchase is made.",
+        "content": "## Review before buying\nRead price_check, budget_balance and availability together. A 15 USD limit and a 14.25 USD offer leave 0.75 USD before shipping. Save the file to compare runs.",
         "color": 7,
         "width": 528,
         "height": 430
@@ -153,6 +153,12 @@
               "name": "price_check",
               "value": "={{ !($('Product settings').first().json.max_price > 0) ? 'invalid_limit' : typeof $json.price !== 'number' ? 'missing_price' : !$json.currency || $json.currency !== $('Product settings').first().json.target_currency ? 'check_currency' : $json.price <= $('Product settings').first().json.max_price ? 'within_limit' : 'above_limit' }}",
               "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000410",
+              "name": "budget_balance",
+              "type": "string",
+              "value": "={{ $('Product settings').first().json.max_price > 0 && typeof $json.price === 'number' && $json.currency && $json.currency === $('Product settings').first().json.target_currency ? ($('Product settings').first().json.max_price - $json.price).toFixed(2) : 'unavailable' }}"
             }
           ]
         },

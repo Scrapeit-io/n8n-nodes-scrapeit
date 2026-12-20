@@ -3,23 +3,23 @@
   "nodes": [
     {
       "parameters": {
-        "content": "### How it works\nUse one Google search to check which pages rank and which ones appear in an AI Overview. A manual run captures one results page. The workflow preserves both lists and counts references with a resolved link. An absent overview is different from one with no usable links.\n\n### Setup\n1. Install the [verified ScrapeIt node](https://n8n.io/integrations/scrapeit/) on n8n Cloud or self-hosted n8n.\n2. Select a ScrapeIt API credential with `scrape:web` and `usage:read` in Search Google.\n3. Edit Search settings and execute the workflow. A standard search costs 30 credits before extras.\n4. Save google-search.json from the final node's Binary output. In the [citation checker](https://www.scrapeit.io/tools/ai-overview-citations.html), enter your target URL and open the file.\n\n### Customization\nKeep the same country, language and page number across runs. Save files separately to compare multiple searches.",
+        "content": "### How it works\nCheck a target page against two lists from the same Google search. The report keeps the organic rank, whether an AI Overview cites the URL and how many references have usable links. A missing link leaves the result uncertain unless another link matches. The export includes the full search data.\n\n### Setup\n1. Install [n8n-nodes-scrapeit](https://docs.scrapeit.io/products/integrations#n8n) on n8n Cloud or self-hosted n8n. Tested on n8n 2.50.14 with node package 0.1.2.\n2. Select your ScrapeIt API credential with `scrape:web` and `usage:read` in Search Google.\n3. Edit Search settings. Replace the sample target URL, query, market and language. Run once for 30 base credits.\n4. Save google-search.json from the last node’s Binary output. If the request fails, check your key and credit balance before retrying.\n\n### Customization\nMatching ignores URL fragments. Paths and query strings must match. Compare multiple files with the [citation checker](https://www.scrapeit.io/tools/ai-overview-citations.html).\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/google-citations.png)",
         "color": 1,
-        "width": 474,
-        "height": 854
+        "width": 555,
+        "height": 1030
       },
       "id": "5bd3707a-1884-4c33-8c71-123900000010",
       "name": "Start here",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -568,
+        -655,
         -86
       ]
     },
     {
       "parameters": {
-        "content": "## Define a search\nChoose the query, country and language. This workflow requests one page with link resolution enabled.",
+        "content": "## Define the search and target\nEnter a full URL. Set the keyword, country and language. The request returns page 1 with link resolution enabled.",
         "color": 7,
         "width": 704,
         "height": 430
@@ -35,7 +35,7 @@
     },
     {
       "parameters": {
-        "content": "## Save the search and count links\nThe full result stays under `data`. Check the reference counts before treating a missing link as a missing citation.",
+        "content": "## Compare rank and citation\nReview organic_rank and citation_status. Only count not_cited if all references have links. Save the original response with the result.",
         "color": 7,
         "width": 528,
         "height": 430
@@ -81,6 +81,12 @@
               "name": "language",
               "value": "en",
               "type": "string"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000401",
+              "name": "target_url",
+              "type": "string",
+              "value": "https://example.com/grinders"
             }
           ]
         },
@@ -141,8 +147,26 @@
             {
               "id": "5bd3707a-1884-4c33-8c71-123900000203",
               "name": "resolved_references",
-              "value": "={{ ($json.ai_overview?.references ?? []).filter(r => !!r.link).length }}",
+              "value": "={{ ($json.ai_overview?.references ?? []).filter(r => !!r?.link).length }}",
               "type": "number"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000402",
+              "name": "target_url",
+              "type": "string",
+              "value": "={{ $('Search settings').first().json.target_url.trim().split('#')[0] }}"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000403",
+              "name": "organic_rank",
+              "type": "string",
+              "value": "={{ !$('Search settings').first().json.target_url.trim().split('#')[0] ? 'no_target' : String(($json.organic_results ?? []).find(v => !!v?.link && v.link.split('#')[0] === $('Search settings').first().json.target_url.trim().split('#')[0])?.position ?? 'not_found') }}"
+            },
+            {
+              "id": "5bd3707a-1884-4c33-8c71-123900000404",
+              "name": "citation_status",
+              "type": "string",
+              "value": "={{ !$('Search settings').first().json.target_url.trim().split('#')[0] ? 'no_target' : !$json.ai_overview ? 'no_overview' : !($json.ai_overview?.references ?? []).length ? 'no_references' : ($json.ai_overview?.references ?? []).some(v => !!v?.link && v.link.split('#')[0] === $('Search settings').first().json.target_url.trim().split('#')[0]) ? 'cited' : ($json.ai_overview?.references ?? []).some(v => !v?.link) ? 'unresolved' : 'not_cited' }}"
             }
           ]
         },
