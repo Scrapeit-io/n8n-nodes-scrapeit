@@ -8,7 +8,7 @@
         "width": 555,
         "height": 1030
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000010",
+      "id": "9f4887a2-e5e4-4440-89b8-ec58ce0948bb",
       "name": "Start here",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -24,7 +24,7 @@
         "width": 704,
         "height": 430
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000200",
+      "id": "a0817b73-e093-48b9-9ec9-4ff47992b701",
       "name": "Define the search",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -40,7 +40,7 @@
         "width": 528,
         "height": 430
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000011",
+      "id": "a2c416c0-c769-41df-8046-dcd96d5d87db",
       "name": "Review citation coverage",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -51,7 +51,7 @@
     },
     {
       "parameters": {},
-      "id": "5bd3707a-1884-4c33-8c71-123900000009",
+      "id": "e36f8eb6-daef-456f-ab4d-53301ffc841e",
       "name": "Run manually",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -65,25 +65,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000001",
+              "id": "7371d7b6-faf3-4f33-8420-73b3a52ca3f9",
               "name": "query",
               "value": "coffee grinder",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000002",
+              "id": "bf31603c-660a-4e62-996c-bda3f1fda55f",
               "name": "market",
               "value": "us",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000003",
+              "id": "85ace928-5df7-44cb-8957-365df3eab761",
               "name": "language",
               "value": "en",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000401",
+              "id": "f09621f8-3878-4925-ad34-3f3e6141a729",
               "name": "target_url",
               "type": "string",
               "value": "https://example.com/grinders"
@@ -92,7 +92,7 @@
         },
         "options": {}
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000004",
+      "id": "a9826ad0-f431-4091-b6c5-b25ecdd593c6",
       "name": "Search settings",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -113,7 +113,7 @@
           "resolve_links": true
         }
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000005",
+      "id": "a2c67cde-5a69-47c4-b7de-1a7c57baba8c",
       "name": "Search Google",
       "type": "n8n-nodes-scrapeit.scrapeit",
       "typeVersion": 1,
@@ -127,43 +127,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000006",
+              "id": "2a7857bc-1508-4c42-9bd0-40e9b0a177d0",
               "name": "data",
               "value": "={{ $json }}",
               "type": "object"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000201",
+              "id": "66d01123-e269-46d4-9a75-5ebe0938ea7f",
               "name": "overview_present",
               "value": "={{ $json.ai_overview != null }}",
               "type": "boolean"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000202",
+              "id": "25f89931-8da1-4da0-b1b1-11207ce2a3d2",
               "name": "references_total",
               "value": "={{ ($json.ai_overview?.references ?? []).length }}",
               "type": "number"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000203",
+              "id": "fcd162d3-ab14-4808-9ba0-202b3d6c1579",
               "name": "resolved_references",
               "value": "={{ ($json.ai_overview?.references ?? []).filter(r => !!r?.link).length }}",
               "type": "number"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000402",
+              "id": "f8f79788-d3f5-4187-adf0-bff9755f00c4",
               "name": "target_url",
               "type": "string",
               "value": "={{ $('Search settings').first().json.target_url.trim().split('#')[0] }}"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000403",
+              "id": "bb8d92df-8708-4adf-97c1-be2e5ea28c04",
               "name": "organic_rank",
               "type": "string",
               "value": "={{ !$('Search settings').first().json.target_url.trim().split('#')[0] ? 'no_target' : String(($json.organic_results ?? []).find(v => !!v?.link && v.link.split('#')[0] === $('Search settings').first().json.target_url.trim().split('#')[0])?.position ?? 'not_found') }}"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000404",
+              "id": "3f5dbaf2-4d1e-4bbc-9ffa-db0de6d0604b",
               "name": "citation_status",
               "type": "string",
               "value": "={{ !$('Search settings').first().json.target_url.trim().split('#')[0] ? 'no_target' : !$json.ai_overview ? 'no_overview' : !($json.ai_overview?.references ?? []).length ? 'no_references' : ($json.ai_overview?.references ?? []).some(v => !!v?.link && v.link.split('#')[0] === $('Search settings').first().json.target_url.trim().split('#')[0]) ? 'cited' : ($json.ai_overview?.references ?? []).some(v => !v?.link) ? 'unresolved' : 'not_cited' }}"
@@ -172,7 +172,7 @@
         },
         "options": {}
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000007",
+      "id": "ab7bfc77-a4e3-4bc4-a6d8-83fa1aac730a",
       "name": "Wrap search response",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -190,7 +190,7 @@
           "fileName": "google-search.json"
         }
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000008",
+      "id": "bbc3142f-0284-45f0-b8fd-e7e58c233fa4",
       "name": "Download search JSON",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,

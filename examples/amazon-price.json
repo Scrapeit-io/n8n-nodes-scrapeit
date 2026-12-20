@@ -8,7 +8,7 @@
         "width": 555,
         "height": 1030
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000021",
+      "id": "ed68faa5-e802-4e9e-8f8f-5742cd644c1a",
       "name": "Start here",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -24,7 +24,7 @@
         "width": 704,
         "height": 430
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000300",
+      "id": "9f13969c-38b3-4a9e-a3ab-56e7f61b9669",
       "name": "Define a price check",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -40,7 +40,7 @@
         "width": 528,
         "height": 430
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000022",
+      "id": "5e2a69ed-20de-4c32-a8f6-86e2afb59781",
       "name": "Evaluate the offer",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -51,7 +51,7 @@
     },
     {
       "parameters": {},
-      "id": "5bd3707a-1884-4c33-8c71-123900000020",
+      "id": "4ac35138-ac4a-4d98-8d03-2b4bfc9c6985",
       "name": "Run manually",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -65,25 +65,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000012",
+              "id": "e11f17a0-2c1e-4275-a096-4a7d3a9c6339",
               "name": "asin",
               "value": "B004YAVF8I",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000013",
+              "id": "79946ed1-0184-4df0-9d22-6a1bdd78ef2d",
               "name": "marketplace",
               "value": "amazon.com",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000301",
+              "id": "3d3a2c88-9b83-4fd7-9530-9e53c7f6848d",
               "name": "target_currency",
               "value": "USD",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000302",
+              "id": "56e8161d-4af8-4631-bcdf-a223f8e56070",
               "name": "max_price",
               "value": 15,
               "type": "number"
@@ -92,7 +92,7 @@
         },
         "options": {}
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000014",
+      "id": "2fa05640-3e12-4ff2-bdb7-f25e12b66a42",
       "name": "Product settings",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -111,7 +111,7 @@
           "domain": "={{ $json.marketplace }}"
         }
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000015",
+      "id": "6ea7444e-a336-4f97-8fcf-5fe1b98d919f",
       "name": "Get Amazon product",
       "type": "n8n-nodes-scrapeit.scrapeit",
       "typeVersion": 1,
@@ -125,37 +125,37 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000016",
+              "id": "67243a57-bd31-4d68-9d9a-b521e867cb19",
               "name": "captured_at_utc",
               "value": "={{ $now.toUTC().toISO() }}",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000017",
+              "id": "6a14de7c-f0a6-4f9c-8be5-11dbd7b202c3",
               "name": "product",
               "value": "={{ { asin: $json.asin, domain: $json.domain, url: $json.url, title: $json.title, price: $json.price ?? null, currency: $json.currency ?? null, availability: $json.availability ?? null } }}",
               "type": "object"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000303",
+              "id": "1f20d708-bf77-47cf-a446-67ba38a216a2",
               "name": "target_currency",
               "value": "={{ $('Product settings').first().json.target_currency }}",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000304",
+              "id": "5f2f5ccc-5766-49d2-a9fc-443a2da8e167",
               "name": "max_price",
               "value": "={{ $('Product settings').first().json.max_price }}",
               "type": "number"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000305",
+              "id": "c35151d2-d609-4219-b4ab-ed19c91ec824",
               "name": "price_check",
               "value": "={{ !($('Product settings').first().json.max_price > 0) ? 'invalid_limit' : typeof $json.price !== 'number' ? 'missing_price' : !$json.currency || $json.currency !== $('Product settings').first().json.target_currency ? 'check_currency' : $json.price <= $('Product settings').first().json.max_price ? 'within_limit' : 'above_limit' }}",
               "type": "string"
             },
             {
-              "id": "5bd3707a-1884-4c33-8c71-123900000410",
+              "id": "50fc9e45-4dc2-4256-b292-d0db18425ff0",
               "name": "budget_balance",
               "type": "string",
               "value": "={{ $('Product settings').first().json.max_price > 0 && typeof $json.price === 'number' && $json.currency && $json.currency === $('Product settings').first().json.target_currency ? ($('Product settings').first().json.max_price - $json.price).toFixed(2) : 'unavailable' }}"
@@ -164,7 +164,7 @@
         },
         "options": {}
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000018",
+      "id": "366e7b23-bd87-4089-929d-f98216d65946",
       "name": "Record the offer",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -182,7 +182,7 @@
           "fileName": "amazon-price.json"
         }
       },
-      "id": "5bd3707a-1884-4c33-8c71-123900000019",
+      "id": "76e5722c-a4ef-4b09-822e-f02874b6c5ac",
       "name": "Download price JSON",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
