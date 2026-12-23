@@ -1,0 +1,317 @@
+{
+  "name": "Prepare a Markdown knowledge base with source checks and a section index using ScrapeIt",
+  "nodes": [
+    {
+      "id": "4c2886bb-d16a-44af-ab82-4665282dc733",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -730,
+        -295
+      ],
+      "parameters": {
+        "width": 610,
+        "height": 1170,
+        "content": "### How it works\nDocumentation editors can run this manually before importing articles into a knowledge base. It removes repeated URLs before fetching, keeps one copy of matching text and records failures alongside a section index.\n\n### Setup\n1. Tested on self-hosted n8n 2.50.14 with [n8n-nodes-scrapeit 0.1.2](https://n8n.io/integrations/scrapeit/) and simulated API responses. Ask an admin to [install the verified package](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). Use a ScrapeIt API key with `usage:read` and `scrape:web`.\n2. Select your credential in Read page as Markdown. In Choose pages, enter up to ten public HTTPS URLs you can reuse, one per line. Keep tokens out of URLs. Each unique URL normally costs 4 credits without JavaScript.\n3. Execute once. Open Download index and report, then save index.json from Binary. Review the report for failed pages and duplicates. Download Markdown produces reader.md only when at least one page passes.\n\n### Customization\nThe parser uses # headings outside standard fenced code blocks. Adapt it for other conventions. Review the downloaded text for block messages or untrusted instructions before indexing.\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/templates/markdown-reader.png)",
+        "color": 1
+      }
+    },
+    {
+      "id": "80fc78b9-8aaa-4252-89e6-1a98e32c4758",
+      "name": "Input budget",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -10,
+        -90
+      ],
+      "parameters": {
+        "width": 670,
+        "height": 400,
+        "content": "## Check inputs before spending credits\nOne URL per line. More than ten unique URLs stops the run before the first request.",
+        "color": 7
+      }
+    },
+    {
+      "id": "99a12133-8f2b-4f9e-a165-3a88c9553b5e",
+      "name": "Quality checks",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -90
+      ],
+      "parameters": {
+        "width": 505,
+        "height": 400,
+        "content": "## Audit every response\nKeep nonempty Markdown from 2xx pages. Save the first copy of identical text. A failed page stays in the report.",
+        "color": 7
+      }
+    },
+    {
+      "id": "80e7200b-d817-4a65-9690-70474c84e413",
+      "name": "Reader",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        -260
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "content": "## Markdown reader\nOne source link per page. If no pages pass, only the JSON file is created.",
+        "color": 7
+      }
+    },
+    {
+      "id": "a75d4c4a-a97d-49cf-abd5-707680599a71",
+      "name": "Review queue",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        170
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 370,
+        "content": "## Index and review queue\nFilter report by status to retry failed URLs. Use sections to trace each heading back to its source.",
+        "color": 7
+      }
+    },
+    {
+      "id": "77cb3fd2-b802-4e70-8b20-11c959c7fd30",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        40,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0cd076e9-7142-4fce-8dbb-1512d9414313",
+      "name": "Choose pages",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dfc34e01-c22f-4deb-8fb0-275e4abb22ad",
+              "name": "urls",
+              "type": "string",
+              "value": "https://example.com/"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "da8fd9df-4989-42e7-b814-c3ac270b968a",
+      "name": "Validate and deduplicate URLs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst seen = new Set();\nconst pages = [];\nfor (const raw of input.urls.split(/\\r?\\n/)) {\n  const url = raw.trim().split('#')[0];\n  if (!url || seen.has(url)) continue;\n  if (!/^https:\\/\\/[a-z0-9.-]+\\.[a-z]{2,}(?:[/?][^\\s]*)?$/i.test(url))\n    throw new Error('Use public HTTPS links, one per line, without credentials or ports.');\n  seen.add(url);\n  pages.push({json:{url}});\n}\nif (!pages.length || pages.length > 10) throw new Error('Choose between one and ten unique URLs.');\nreturn pages;"
+      }
+    },
+    {
+      "id": "1269a530-e30c-4339-b3ac-9bf9e2292b55",
+      "name": "Read page as Markdown",
+      "type": "n8n-nodes-scrapeit.scrapeit",
+      "typeVersion": 1,
+      "position": [
+        750,
+        80
+      ],
+      "parameters": {
+        "resource": "webScraping",
+        "operation": "scrape",
+        "url": "={{ $json.url }}",
+        "jsRendering": false,
+        "options": {
+          "outputFormat": [
+            "markdown"
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "798914a1-0e0e-47f6-a212-00c50f5cabad",
+      "name": "Audit and deduplicate pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        985,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const sources = $('Validate and deduplicate URLs').all();\nconst results = $input.all();\nif (results.length !== sources.length) throw new Error('The number of responses differs from the number of sources.');\nconst seen = new Map(), pages = [], report = [];\nfor (const [i, response] of results.entries()) {\n  const d = response.json;\n  const source = sources[i].json.url;\n  const http = d.target_http_status;\n  const body = typeof d.content?.markdown === 'string' ? d.content.markdown.replace(/\\r\\n?/g,'\\n').trim() : '';\n  const row = {source, http: Number.isInteger(http) ? http : null, credits:d.cost?.charged_credits ?? null};\n  if (d.error || d.execution_status === 'non_billable_failure') row.status='request_failed';\n  else if (!Number.isInteger(http) || http<200 || http>=300) row.status='check_http';\n  else if (!body) row.status='empty';\n  else if (seen.has(body)) {\n    row.status='duplicate';\n    row.duplicate_of=seen.get(body);\n  } else {\n    row.status='included';\n    seen.set(body,source);\n    pages.push({source,body});\n  }\n  report.push(row);\n}\nreturn [{json:{pages,report}}];"
+      }
+    },
+    {
+      "id": "e09864e5-6d16-4785-a58d-8d027b7acb1d",
+      "name": "Build Markdown reader",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1310,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "const pages=$input.first().json.pages;\nif (!pages.length) return [];\nconst markdown=pages.map(p=>'Source: <'+p.source+'>\\n\\n'+p.body).join('\\n\\n---\\n\\n');\nreturn [{json:{markdown}}];"
+      }
+    },
+    {
+      "id": "9545b0b9-5a05-48ab-a79a-e9124889e792",
+      "name": "Download Markdown",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1550,
+        -100
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "markdown",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "reader.md"
+        }
+      }
+    },
+    {
+      "id": "71b8648d-c32d-41a6-8757-fab3323d9c61",
+      "name": "Index Markdown sections",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1310,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const {pages,report}=$input.first().json;\nconst sections=[];\nfor (const {source,body} of pages) {\n  let heading='', lines=[], fence='';\n  function flush() {\n    const text=lines.join('\\n').trim();\n    if (text) sections.push({source,heading,text});\n    lines=[];\n  }\n  for(const line of body.split('\\n')) {\n    const marker=line.match(/^ {0,3}(\\x60{3,}|~{3,})/);\n    if (marker && !fence) fence=marker[1];\n    else if (marker && marker[1].startsWith(fence) && !line.slice(marker[0].length).trim()) fence='';\n    const title=!fence && line.match(/^ {0,3}#{1,6}\\s+(.+)/);\n    if (title) {flush();heading=title[1].trim();}\n    lines.push(line);\n  }\n  flush();\n}\nreturn [{json:{report,sections}}];"
+      }
+    },
+    {
+      "id": "ad3f5dc8-53f4-499d-93ae-04da568959b2",
+      "name": "Download index and report",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1550,
+        320
+      ],
+      "parameters": {
+        "operation": "toJson",
+        "mode": "once",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "index.json"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Choose pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose pages": {
+      "main": [
+        [
+          {
+            "node": "Validate and deduplicate URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and deduplicate URLs": {
+      "main": [
+        [
+          {
+            "node": "Read page as Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read page as Markdown": {
+      "main": [
+        [
+          {
+            "node": "Audit and deduplicate pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit and deduplicate pages": {
+      "main": [
+        [
+          {
+            "node": "Build Markdown reader",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Index Markdown sections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Markdown reader": {
+      "main": [
+        [
+          {
+            "node": "Download Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Index Markdown sections": {
+      "main": [
+        [
+          {
+            "node": "Download index and report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

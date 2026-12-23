@@ -1,0 +1,854 @@
+{
+  "name": "Compare cited sources with organic rankings and track changes with ScrapeIt",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nSEO teams can compare one URL with pages cited by Google. Run manually or daily. Each run compares rank and AI Overview citations with the last reliable observations and produces a CSV of competing pages. Missing references do not trigger a loss alert.\n\n### Setup\n1. Tested on self-hosted n8n 2.50.14 with [n8n-nodes-scrapeit 0.1.2](https://n8n.io/integrations/scrapeit/) and simulated API responses. Ask an admin to [install the verified package](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). Use a ScrapeIt API key with `usage:read` and `scrape:web`.\n2. Select the key in Search Google and an SMTP credential in Email SEO alert. Enable Data Tables. In Search settings, replace the target URL, query, market and language. One first-page search uses 30 base credits.\n3. Run manually. Check the baseline in scrapeit_google_history_v1. Download google-search.json and source-review.csv from the two file nodes. Filter the CSV by inspect_citation_only to find cited URLs outside the organic list returned.\n4. To receive alerts, set from_email and to_email and enable email_alerts. Manual runs also save and can email. Check the time zone before publishing the daily 08:00 schedule.\n\n### Customization\nAdjust min_positions to ignore smaller changes. Avoid overlapping runs. If email succeeds but saving fails, a retry can repeat an alert.\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/templates/google-source-review.png)",
+        "width": 610,
+        "height": 1170,
+        "color": 1
+      },
+      "id": "33d44067-25b0-4db1-b9f2-8271ad75d1ee",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -730,
+        -295
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Choose a page and a search\nUse the full URL. Fragments are ignored. Query strings and trailing slashes count. Check settings validates inputs before a paid request.",
+        "width": 690,
+        "height": 670,
+        "color": 7
+      },
+      "id": "7f073e30-c670-4dcb-92af-3403eeedba36",
+      "name": "Choose a page",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -110
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Look up the latest observation\nThe table is created on first use. A different target or market gets its own baseline. A failed search leaves the previous row intact.",
+        "width": 675,
+        "height": 670,
+        "color": 7
+      },
+      "id": "42bf7cf9-9cb8-44b6-94bc-f9e9b05f049d",
+      "name": "Keep separate histories",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        655,
+        -110
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Decide whether to alert\nA move from 4 to 9 triggers the default threshold. A missing overview or an incomplete reference list cannot prove a citation loss. SMTP failure stops the run before the new row is saved.",
+        "width": 700,
+        "height": 670,
+        "color": 7
+      },
+      "id": "47ef3eb2-e87f-473f-858c-7d58c7df65d1",
+      "name": "Identify reliable changes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1350,
+        -110
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save the evidence\nReview the summary in the table. Download google-search.json from the Binary tab to inspect the full result and reference links. Only summary fields go into the table.",
+        "width": 650,
+        "height": 670,
+        "color": 7
+      },
+      "id": "6b36b386-fa0e-4f54-a149-ff6f916527ab",
+      "name": "Review the evidence",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2070,
+        -110
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a392700f-87e4-4a93-bb9b-50aa2496b0df",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        110
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "05c38303-b1c4-4842-ad1e-b5cbd219f774",
+      "name": "Daily at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7371d7b6-faf3-4f33-8420-73b3a52ca3f9",
+              "name": "query",
+              "value": "coffee grinder",
+              "type": "string"
+            },
+            {
+              "id": "bf31603c-660a-4e62-996c-bda3f1fda55f",
+              "name": "market",
+              "value": "us",
+              "type": "string"
+            },
+            {
+              "id": "85ace928-5df7-44cb-8957-365df3eab761",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "f09621f8-3878-4925-ad34-3f3e6141a729",
+              "name": "target_url",
+              "type": "string",
+              "value": "https://example.com/grinders"
+            },
+            {
+              "id": "9d446ca1-1f79-4dce-9506-c4399106fd5e",
+              "name": "min_positions",
+              "type": "number",
+              "value": 3
+            },
+            {
+              "id": "0beb2a4c-3a53-4bac-9e40-46998328b254",
+              "name": "email_alerts",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "f9fe7cf0-8ed1-4c37-a247-d041f0d6fadc",
+              "name": "from_email",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "ba666a4a-81c4-47c8-a77c-85ab911b1f62",
+              "name": "to_email",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "91dda2a8-2a41-4bec-955c-e8eadaa11051",
+      "name": "Search settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cfg = $input.first().json;\nfor (const k of ['query', 'target_url', 'market', 'language']) {\n  cfg[k] = String(cfg[k] ?? '').trim();\n  if (!cfg[k] || /[\\r\\n]/.test(cfg[k])) throw new Error('Check ' + k + ' in Search settings.');\n}\ncfg.target_url = cfg.target_url.split('#')[0];\nif (!/^https?:\\/\\/[^/\\s?#@]+(?:[/?][^\\s]*)?$/i.test(cfg.target_url))\n  throw new Error('Enter a full public http or https URL without credentials.');\nif (!Number.isInteger(cfg.min_positions) || cfg.min_positions < 1)\n  throw new Error('Set min_positions to a positive whole number.');\nif (cfg.email_alerts) {\n  for (const field of ['from_email', 'to_email']) {\n    if (!/^[^\\s,;<>@]+@[^\\s,;<>@]+\\.[^\\s,;<>@]+$/.test(cfg[field]) || /@example\\.(com|net|org)$/i.test(cfg[field]))\n      throw new Error('Set ' + field + ' to a single real address before enabling alerts.');\n  }\n}\ncfg.monitor_key = JSON.stringify([$workflow.id, cfg.query, cfg.market, cfg.language, cfg.target_url]);\nreturn [{json: cfg}];"
+      },
+      "id": "c6037eb1-3b12-44ec-bafb-51856ce6f1d9",
+      "name": "Check settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "scrapeit_google_history_v1",
+        "columns": {
+          "column": [
+            {
+              "name": "monitor_key",
+              "type": "string"
+            },
+            {
+              "name": "keyword",
+              "type": "string"
+            },
+            {
+              "name": "country",
+              "type": "string"
+            },
+            {
+              "name": "language",
+              "type": "string"
+            },
+            {
+              "name": "page_url",
+              "type": "string"
+            },
+            {
+              "name": "observed_utc",
+              "type": "string"
+            },
+            {
+              "name": "organic_rank",
+              "type": "string"
+            },
+            {
+              "name": "citation_status",
+              "type": "string"
+            },
+            {
+              "name": "references_total",
+              "type": "number"
+            },
+            {
+              "name": "resolved_references",
+              "type": "number"
+            },
+            {
+              "name": "last_rank",
+              "type": "string"
+            },
+            {
+              "name": "rank_utc",
+              "type": "string"
+            },
+            {
+              "name": "last_citation",
+              "type": "string"
+            },
+            {
+              "name": "citation_utc",
+              "type": "string"
+            },
+            {
+              "name": "summary",
+              "type": "string"
+            },
+            {
+              "name": "alert",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "408c8d7a-55a1-4060-bb20-7e108d70b78c",
+      "name": "Open history table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Open history table').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "monitor_key",
+              "condition": "eq",
+              "keyValue": "={{ $('Check settings').first().json.monitor_key }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1,
+        "orderBy": true,
+        "orderByColumn": "id",
+        "orderByDirection": "DESC"
+      },
+      "id": "4de47eed-80df-4e3d-82df-ade9652a1bcf",
+      "name": "Last observation",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        220
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "googleSearch",
+        "operation": "search",
+        "q": "={{ $('Check settings').first().json.query }}",
+        "options": {
+          "gl": "={{ $('Check settings').first().json.market }}",
+          "hl": "={{ $('Check settings').first().json.language }}",
+          "page": 1,
+          "resolve_links": true
+        }
+      },
+      "id": "23b9f2cc-9d79-4ab9-944c-efe48071cac6",
+      "name": "Search Google",
+      "type": "n8n-nodes-scrapeit.scrapeit",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Compare each signal with its most recent reliable reading for this exact search.\nconst cfg = $('Check settings').first().json;\nconst old = $('Last observation').first().json;\nconst data = $input.first().json;\nconst now = new Date().toISOString();\nconst clean = link => typeof link === 'string' && /^https?:\\/\\/[^/\\s?#]+(?:[/?#][^\\s]*)?$/i.test(link.trim())\n  ? link.trim().split('#')[0] : '';\nconst organic = data.organic_results;\nif (!Array.isArray(organic) || organic.length === 0 || !organic.some(row => clean(row?.link))) {\n  throw new Error('No usable organic results. Check the search response. The previous observation is unchanged.');\n}\nconst match = organic.find(row => clean(row?.link) === cfg.target_url);\nconst rank = match\n  ? (Number.isInteger(match.position) && match.position > 0 ? String(match.position) : 'unresolved')\n  : organic.every(row => clean(row?.link)) ? 'not_found' : 'unresolved';\nconst overview = data.ai_overview;\nconst refs = Array.isArray(overview?.references) ? overview.references : [];\nconst links = refs.map(ref => clean(ref?.link)).filter(Boolean);\nlet citation = 'no_overview';\nif (overview != null) {\n  if (!refs.length) citation = 'no_references';\n  else if (links.includes(cfg.target_url)) citation = 'cited';\n  else citation = links.length === refs.length ? 'not_cited' : 'unresolved';\n}\nconst events = [];\nconst rankKnown = rank !== 'unresolved';\nconst citationKnown = ['cited','not_cited'].includes(citation);\nconst priorRank = old.last_rank || '';\nconst priorCitation = old.last_citation || '';\nif (rankKnown && priorRank && priorRank !== rank) {\n  if (rank === 'not_found') events.push('Left page one from position ' + priorRank);\n  else if (priorRank === 'not_found') events.push('Entered page one at position ' + rank);\n  else if (Math.abs(Number(priorRank) - Number(rank)) >= cfg.min_positions)\n    events.push('Organic position changed from ' + priorRank + ' to ' + rank);\n}\nif (citationKnown && priorCitation && citation !== priorCitation) {\n  events.push(citation === 'cited' ? 'Gained an AI Overview citation' : 'Lost an AI Overview citation');\n}\nconst summary = events.join('. ') || (old.id ? 'No confirmed change above the alert threshold' : 'Baseline saved');\nconst row = {\n  monitor_key: cfg.monitor_key, keyword: cfg.query, country: cfg.market, language: cfg.language,\n  page_url: cfg.target_url, observed_utc: now, organic_rank: rank, citation_status: citation,\n  references_total: refs.length, resolved_references: links.length,\n  last_rank: rankKnown ? rank : priorRank, rank_utc: rankKnown ? now : old.rank_utc || '',\n  last_citation: citationKnown ? citation : priorCitation,\n  citation_utc: citationKnown ? now : old.citation_utc || '',\n  summary, alert: events.length > 0 && cfg.email_alerts\n};\nconst message = [\n  cfg.query + ' (' + cfg.market + ', ' + cfg.language + ')', cfg.target_url, now, '',\n  ...events, '', 'Current position: ' + rank + '. Citation: ' + citation + '.',\n  'Resolved references: ' + links.length + ' of ' + refs.length + '.',\n  'Previous comparable rank: ' + (priorRank ? priorRank + ' at ' + old.rank_utc : 'none'),\n  'Previous comparable citation: ' + (priorCitation ? priorCitation + ' at ' + old.citation_utc : 'none'),\n  '', 'Review the source links in google-search.json in this n8n execution.'\n].join('\\n');\nreturn [{json: {row, message, data, overview_present: overview != null}}];"
+      },
+      "id": "ab9989ff-4d41-433c-9fe1-f3126a19cc81",
+      "name": "Compare observations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "da418479-c746-444b-8ee8-a901ece1c588",
+              "leftValue": "={{ $json.row.alert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b13c79d3-1cb3-4c63-992e-a02692643a18",
+      "name": "Send an alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1620,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "={{ $('Check settings').first().json.from_email }}",
+        "toEmail": "={{ $('Check settings').first().json.to_email }}",
+        "subject": "=Google search change | {{ $json.row.keyword }} ({{ $json.row.country }})",
+        "emailFormat": "text",
+        "text": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "57a08790-bf7b-4057-a3a2-2a12ea2d7ce1",
+      "name": "Email SEO alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1850,
+        90
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Open history table').first().json.id }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "monitor_key": "={{ $('Compare observations').first().json.row.monitor_key }}",
+            "keyword": "={{ $('Compare observations').first().json.row.keyword }}",
+            "country": "={{ $('Compare observations').first().json.row.country }}",
+            "language": "={{ $('Compare observations').first().json.row.language }}",
+            "page_url": "={{ $('Compare observations').first().json.row.page_url }}",
+            "observed_utc": "={{ $('Compare observations').first().json.row.observed_utc }}",
+            "organic_rank": "={{ $('Compare observations').first().json.row.organic_rank }}",
+            "citation_status": "={{ $('Compare observations').first().json.row.citation_status }}",
+            "references_total": "={{ $('Compare observations').first().json.row.references_total }}",
+            "resolved_references": "={{ $('Compare observations').first().json.row.resolved_references }}",
+            "last_rank": "={{ $('Compare observations').first().json.row.last_rank }}",
+            "rank_utc": "={{ $('Compare observations').first().json.row.rank_utc }}",
+            "last_citation": "={{ $('Compare observations').first().json.row.last_citation }}",
+            "citation_utc": "={{ $('Compare observations').first().json.row.citation_utc }}",
+            "summary": "={{ $('Compare observations').first().json.row.summary }}",
+            "alert": "={{ $('Compare observations').first().json.row.alert }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "monitor_key",
+              "displayName": "monitor_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "keyword",
+              "displayName": "keyword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "page_url",
+              "displayName": "page_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "observed_utc",
+              "displayName": "observed_utc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "organic_rank",
+              "displayName": "organic_rank",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "citation_status",
+              "displayName": "citation_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "references_total",
+              "displayName": "references_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "resolved_references",
+              "displayName": "resolved_references",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_rank",
+              "displayName": "last_rank",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rank_utc",
+              "displayName": "rank_utc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_citation",
+              "displayName": "last_citation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "citation_utc",
+              "displayName": "citation_utc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "alert",
+              "displayName": "alert",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1b0a316a-ebe6-49e3-9ac8-9df8b215b051",
+      "name": "Save observation",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2120,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "once",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "google-search.json"
+        }
+      },
+      "id": "bf81b310-7e32-4bce-be65-dee779f19926",
+      "name": "Download search JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2480,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$json, data: $('Compare observations').first().json.data, overview_present: $('Compare observations').first().json.overview_present } }}",
+        "options": {}
+      },
+      "id": "e84c7cf0-ec63-4d1e-9f1c-f60fed9a0009",
+      "name": "Restore search data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2300,
+        260
+      ]
+    },
+    {
+      "name": "Review competing sources",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "27375e72-90f6-4eec-bd9b-4fba30121ce1",
+      "position": [
+        1370,
+        570
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 820,
+        "height": 400,
+        "content": "## Which sources does Google cite?\nCompare exact URLs after removing fragments. A missing link leaves a gap in the evidence. Filter the CSV by action, then review the linked pages. A source can be outside the returned results and still rank on another page."
+      }
+    },
+    {
+      "name": "Join citations to organic pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "51a258fe-29a8-42a8-9853-7149091992e1",
+      "position": [
+        1460,
+        760
+      ],
+      "parameters": {
+        "jsCode": "// Compare exact URLs in this response. Preserve paths and query strings.\nconst {data} = $input.first().json;\nconst target = $('Check settings').first().json.target_url;\nconst refs = Array.isArray(data.ai_overview?.references) ? data.ai_overview.references : [];\nconst organic = data.organic_results;\nconst link = item => typeof item?.link === 'string' && /^https?:\\/\\/[^/\\s?#]+(?:[/?#][^\\s]*)?$/i.test(item.link.trim())\n  ? item.link.trim().split('#')[0] : '';\nconst pages = new Map();\nfunction page(url) {\n  if (!pages.has(url)) pages.set(url,{url, rank:null, organic:false, citations:0});\n  return pages.get(url);\n}\npage(target);\nfor (const item of organic) {\n  const url = link(item);\n  if (!url) continue;\n  const entry = page(url);\n  entry.organic = true;\n  if (Number.isInteger(item.position) && item.position>0)\n    entry.rank = Math.min(entry.rank ?? item.position, item.position);\n}\nfor (const ref of refs) if (link(ref)) page(link(ref)).citations++;\nconst missingRefs = refs.filter(r=>!link(r)).length;\nconst missingResults = organic.filter(r=>!link(r)).length;\nconst rows = [];\nfor (const {url,rank,organic:found,citations} of pages.values()) {\n  const coverage = citations ? 'cited' : !data.ai_overview ? 'no_overview' :\n    !refs.length ? 'no_references' : missingRefs ? 'unresolved' : 'not_cited';\n  const listing = found ? 'ranked' : missingResults ? 'unresolved' : 'outside_returned_results';\n  const action = url===target ? 'review_target' :\n    citations && !found && !missingResults ? 'inspect_citation_only' :\n    citations && found ? 'compare_ranked_source' : 'check_manually';\n  rows.push({json:{action,url,listing,position:rank,citation_status:coverage,\n    reference_count:citations,missing_reference_links:missingRefs,missing_result_links:missingResults}});\n}\nreturn rows;"
+      }
+    },
+    {
+      "name": "Export source review",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "id": "9c624404-b6ce-4f93-a609-aac3586259b7",
+      "position": [
+        1810,
+        760
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "source-review.csv",
+          "headerRow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Search settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Search settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search settings": {
+      "main": [
+        [
+          {
+            "node": "Check settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check settings": {
+      "main": [
+        [
+          {
+            "node": "Open history table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open history table": {
+      "main": [
+        [
+          {
+            "node": "Last observation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Last observation": {
+      "main": [
+        [
+          {
+            "node": "Search Google",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Google": {
+      "main": [
+        [
+          {
+            "node": "Compare observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare observations": {
+      "main": [
+        [
+          {
+            "node": "Send an alert?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Join citations to organic pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an alert?": {
+      "main": [
+        [
+          {
+            "node": "Email SEO alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save observation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email SEO alert": {
+      "main": [
+        [
+          {
+            "node": "Save observation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save observation": {
+      "main": [
+        [
+          {
+            "node": "Restore search data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore search data": {
+      "main": [
+        [
+          {
+            "node": "Download search JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Join citations to organic pages": {
+      "main": [
+        [
+          {
+            "node": "Export source review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
