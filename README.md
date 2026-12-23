@@ -37,7 +37,9 @@ When you add **Page Limit** to Start Crawl, the input starts at 50 pages. Saved 
 
 ## Import a workflow
 
-The [two workflow templates](examples/README.md) start manually and use one ScrapeIt API request per run. Install the [verified node for n8n Cloud or self-hosted n8n](https://n8n.io/integrations/scrapeit/) and select your own credential after import.
+For Allegro, [rank five offers by delivered price](examples/README.md#allegro-offers-by-ean) with a separate HTTP Request workflow. It uses a Header Auth credential in n8n.
+
+The [Google and Amazon workflows](examples/README.md) start manually and use one ScrapeIt API request per run. Install the [verified node for n8n Cloud or self-hosted n8n](https://n8n.io/integrations/scrapeit/) and select your own credential after import.
 
 | What to check | Workflow JSON | What you can do with the result |
 | --- | --- | --- |

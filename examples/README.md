@@ -1,13 +1,23 @@
-# Two workflows you can import into n8n
+# Google, Amazon and Allegro workflows for n8n
 
-Start each workflow manually. Each run sends one request with the example settings. Neither file includes a key, a schedule or pinned customer data.
+Start each workflow manually. Each run sends one request with the example settings. None of the three files includes a key, a schedule or pinned customer data.
 
 | Task | Import from URL | Output |
 | --- | --- | --- |
 | Check whether a ranking page appears in an AI Overview | [Google Search JSON](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/google-citations.json) | `google-search.json` with the original ranking and citation lists |
 | Record a listing for a price comparison | [Amazon product snapshot](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/amazon-price.json) | `amazon-price.json` with one dated product record |
 
-## First run
+## Allegro offers by EAN
+
+[Import the Allegro workflow](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/allegro-offers.json) into a new workflow. It uses n8n's built-in HTTP Request and Code nodes. Select a Header Auth credential with header name `x-api-key` and your ScrapeIt key as its value. Use the `scrape:web` scope. The credential stays in n8n.
+
+Replace `makita ddf484` in Product settings with a barcode as text to keep leading zeros. Execute once for 40 base credits. Download `allegro-offers.json` from the last node. Check each offer ID against the exact product and pack size before using it.
+
+An item at PLN 90 plus PLN 15 delivery ranks behind an item at PLN 99 with free delivery. The workflow keeps the five lowest known PLN totals from this page, one per offer ID. It skips missing delivery totals, so an empty array can still mean the search returned products.
+
+[Allegro request fields](https://docs.scrapeit.io/products/allegro-scraper?utm_source=github&utm_medium=referral&utm_campaign=api_examples&utm_content=n8n_allegro) · [Try the listing in Playground](https://app.scrapeit.io/app/playground/allegro_listing?example=first)
+
+## First run for Google and Amazon
 
 1. Install the [verified ScrapeIt node](https://n8n.io/integrations/scrapeit/) on n8n Cloud or self-hosted n8n. An owner or admin can install it.
 2. In a new workflow, use **Import from URL** with a link above, or download the JSON and choose **Import from File**. See [n8n's import guide](https://docs.n8n.io/workflows/export-import/).

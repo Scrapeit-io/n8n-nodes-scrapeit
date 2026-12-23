@@ -1,0 +1,218 @@
+{
+  "name": "Allegro | Five offers with delivery in PLN",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## One manual lookup (40 base credits)\nCreate an HTTP Header Auth credential with the name x-api-key and your ScrapeIt key as its value. Select it in Get Allegro offers. Keep keys out of workflow fields.",
+        "color": 1,
+        "width": 555,
+        "height": 1030
+      },
+      "id": "6bbd8153-7856-4a4b-ac7b-da43011a48b3",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -655,
+        -86
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Search one page\nReplace the sample phrase with an EAN as a string. Check the model, variant and pack before comparing prices.",
+        "color": 7,
+        "width": 704,
+        "height": 430
+      },
+      "id": "5fc19572-3a3f-49ba-b8ba-04901578c62d",
+      "name": "Pick a product",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -6
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Up to five offers\nOnly numeric PLN totals including delivery qualify. A missing total is never a free shipment. An empty list means no comparable offers on this page.",
+        "color": 7,
+        "width": 528,
+        "height": 430
+      },
+      "id": "2e390eb1-571c-49d0-a6be-86635ec86b0f",
+      "name": "Check the shortlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        664,
+        -6
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "fbee02c4-7c24-4ebc-b368-9af9bf837e80",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4e627ea8-a9d2-4cee-9f33-6c9204a239c9",
+              "name": "phrase",
+              "value": "makita ddf484",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc648386-d9f5-4206-bb21-888b2751cd77",
+      "name": "Product settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "id": "654d6cb1-2fa4-4340-b23f-a767917d7320",
+      "name": "Get Allegro offers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.scrapeit.io/api/v1/scrape/allegro/listing",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "phrase",
+              "value": "={{ $json.phrase }}"
+            },
+            {
+              "name": "conditions",
+              "value": "new"
+            },
+            {
+              "name": "formats",
+              "value": "buy_now"
+            },
+            {
+              "name": "sort",
+              "value": "price_with_delivery_low_high"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "04de18a9-4805-429f-bd5f-ef3372d1f752",
+      "name": "Rank delivered offers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const data = $input.first().json.data;\nif (!data || !Array.isArray(data.items)) throw new Error(\"Missing Allegro items\");\nconst offers = new Map();\nfor (const item of data.items) {\n  const p = item.pricing || {};\n  const total = p.price_with_delivery_amount;\n  const id = String(item.offer_id || \"\").trim();\n  if (!id || !p.price || p.price.currency !== \"PLN\" || !Number.isFinite(total) || total < 0) continue;\n  if (!offers.has(id) || total < offers.get(id).total_pln) {\n    offers.set(id, { offer_id: id, total_pln: total, seller: (item.contact || {}).seller_login || null });\n  }\n}\nconst shortlist = Array.from(offers.values()).sort((a,b) => a.total_pln - b.total_pln).slice(0,5);\nreturn [{ json: { phrase: $('Product settings').first().json.phrase, checked_at: new Date().toISOString(), offers: shortlist } }];"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "once",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "allegro-offers.json"
+        }
+      },
+      "id": "8f8014e2-8192-443e-a548-e97c831c96cd",
+      "name": "Download offers JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Product settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product settings": {
+      "main": [
+        [
+          {
+            "node": "Get Allegro offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Allegro offers": {
+      "main": [
+        [
+          {
+            "node": "Rank delivered offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank delivered offers": {
+      "main": [
+        [
+          {
+            "node": "Download offers JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
