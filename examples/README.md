@@ -1,11 +1,17 @@
 # Web Scraping API, Google, Amazon and Allegro workflows for n8n
 
-Start each workflow manually. Each run sends one request with the example settings. None of the four files includes a key, a schedule or pinned customer data.
+Start each workflow manually. Each run sends one request with the example settings. None of the five files includes a key, a schedule or pinned customer data.
 
 | Task | Import from URL | Output |
 | --- | --- | --- |
 | Check whether a ranking page appears in an AI Overview | [Google Search JSON](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/google-citations.json) | `google-search.json` with the original ranking and citation lists |
 | Record a listing for a price comparison | [Amazon product snapshot](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/amazon-price.json) | `amazon-price.json` with one dated product record |
+
+## Prepare Markdown for a knowledge base
+
+[Import the Markdown reader](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/markdown-reader.json). Select your ScrapeIt credential in **Read page as Markdown** and enter up to ten public HTTPS URLs in **Choose pages**, one per line. A standard fetch costs 4 credits per unique URL. Repeated links and fragments are removed before fetching.
+
+Check `index.json` for failed URLs, duplicate pages and the source of each section. Download `reader.md` if any pages passed. Review the text before adding it to your index.
 
 ## Check a page before storing text
 
