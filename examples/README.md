@@ -1,11 +1,19 @@
-# Google, Amazon and Allegro workflows for n8n
+# Web Scraping API, Google, Amazon and Allegro workflows for n8n
 
-Start each workflow manually. Each run sends one request with the example settings. None of the three files includes a key, a schedule or pinned customer data.
+Start each workflow manually. Each run sends one request with the example settings. None of the four files includes a key, a schedule or pinned customer data.
 
 | Task | Import from URL | Output |
 | --- | --- | --- |
 | Check whether a ranking page appears in an AI Overview | [Google Search JSON](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/google-citations.json) | `google-search.json` with the original ranking and citation lists |
 | Record a listing for a price comparison | [Amazon product snapshot](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/amazon-price.json) | `amazon-price.json` with one dated product record |
+
+## Check a page before storing text
+
+[Import the page check](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/examples/web-page-check.json) into n8n. In **Fetch example.com**, choose a Header Auth credential with header name `x-api-key` and your ScrapeIt key with the `scrape:web` scope. Run manually and download `page-check.json`. One standard request costs 4 credits.
+
+A 404 from the target can still cost credits. The workflow keeps the status and charge but sets `usable` to false and leaves the preview empty. A 2xx target response with nonempty text passes this basic check. Inspect the first 300 characters before importing a new source.
+
+[Compare rendering costs](https://www.scrapeit.io/web-scraping-api?utm_source=github&utm_medium=referral&utm_campaign=web_scraping_api&utm_content=n8n_page_check)
 
 ## Allegro offers by EAN
 

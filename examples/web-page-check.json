@@ -1,0 +1,113 @@
+{
+  "name": "Web Scraping API | Check a page before importing text",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b30b1972-940c-46a9-a0a2-6f4fd5545c9e",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "id": "28e539e5-9ed2-4567-99ca-56193566c736",
+      "name": "Fetch example.com",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.scrapeit.io/api/v1/scrape/web",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"url\": \"https://example.com\",\n  \"outputFormat\": [\n    \"text\"\n  ]\n}",
+        "options": {
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "3b78a8ad-a1e3-4641-aecb-d2235879a3e1",
+      "name": "Check target status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json.data;\nif (d?.execution_status === 'non_billable_failure') throw new Error('No credits charged. Check the API response.');\nif (d?.execution_status !== 'billable_success') throw new Error('Unexpected API result');\nconst status = d.target_http_status;\nconst credits = d.cost?.charged_credits ?? null;\nconst text = d.content?.text;\nif (!Number.isInteger(status)) throw new Error('Missing target status');\nconst ok = status >= 200 && status < 300 && typeof text === 'string' && text.trim().length > 0;\nreturn [{json: {target_status: status, charged_credits: credits, usable: ok, preview: ok ? text.slice(0, 300) : null}}];"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "once",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "page-check.json"
+        }
+      },
+      "id": "a9f97d30-0e49-4cf6-989d-2990281b43f6",
+      "name": "Download page check",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Fetch example.com",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch example.com": {
+      "main": [
+        [
+          {
+            "node": "Check target status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check target status": {
+      "main": [
+        [
+          {
+            "node": "Download page check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
