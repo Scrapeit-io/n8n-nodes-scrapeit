@@ -1,11 +1,11 @@
 {
-  "name": "Compare cited sources with organic rankings and track changes with ScrapeIt",
+  "name": "Track Google rankings, compare AI Overview citations and prioritize pages with ScrapeIt",
   "nodes": [
     {
       "parameters": {
-        "content": "### How it works\nSEO teams can compare one URL with pages cited by Google. Run manually or daily. Each run compares rank and AI Overview citations with the last reliable observations and produces a CSV of competing pages. Missing references do not trigger a loss alert.\n\n### Setup\n1. Tested on self-hosted n8n 2.50.14 with [n8n-nodes-scrapeit 0.1.2](https://n8n.io/integrations/scrapeit/) and simulated API responses. Ask an admin to [install the verified package](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). Use a ScrapeIt API key with `usage:read` and `scrape:web`.\n2. Select the key in Search Google and an SMTP credential in Email SEO alert. Enable Data Tables. In Search settings, replace the target URL, query, market and language. One first-page search uses 30 base credits.\n3. Run manually. Check the baseline in scrapeit_google_history_v1. Download google-search.json and source-review.csv from the two file nodes. Filter the CSV by inspect_citation_only to find cited URLs outside the organic list returned.\n4. To receive alerts, set from_email and to_email and enable email_alerts. Manual runs also save and can email. Check the time zone before publishing the daily 08:00 schedule.\n\n### Customization\nAdjust min_positions to ignore smaller changes. Avoid overlapping runs. If email succeeds but saving fails, a retry can repeat an alert.\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/templates/google-source-review.png)",
+        "content": "### How it works\nSEO teams can compare one URL with pages cited by Google. Run manually or daily. Each run compares rank and AI Overview citations with the last reliable observations and produces a CSV of competing pages. Missing references do not trigger a loss alert.\n\nStart with google-tasks.csv. For example, a cited page from your own site takes priority over competing domains. Check if it answers the question better than your target.\n\n### Setup\n1. Tested on self-hosted n8n 2.50.14 with n8n-nodes-scrapeit 0.1.2 and simulated responses. Ask an admin to [install the verified package](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). Use a ScrapeIt API key with `usage:read` and `scrape:web`.\n2. Select the key in Search Google and an SMTP credential in Email SEO alert. Enable Data Tables. In Search settings, replace the target URL, query, market and language. One first-page search uses 30 base credits.\n3. Run manually. Check the baseline in scrapeit_google_history_v1. Download google-search.json and source-review.csv from their file nodes. Filter the CSV by inspect_citation_only to find cited URLs outside the organic list returned.\n4. To receive alerts, set from_email and to_email and enable email_alerts. Manual runs also save and can email. Check the time zone before publishing the daily 08:00 schedule.\n\n### Customization\nAdjust min_positions to ignore smaller changes. Avoid overlapping runs. If email succeeds but saving fails, a retry can repeat an alert.\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/templates/google-source-review.png)",
         "width": 610,
-        "height": 1170,
+        "height": 1480,
         "color": 1
       },
       "id": "33d44067-25b0-4db1-b9f2-8271ad75d1ee",
@@ -688,6 +688,51 @@
           "headerRow": true
         }
       }
+    },
+    {
+      "name": "Work through the CSV",
+      "id": "1618c9ab-1217-4d34-96f5-a526b0307e8d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        610
+      ],
+      "parameters": {
+        "width": 590,
+        "height": 380,
+        "content": "## Editorial review queue\nCompare one cited page per domain, up to five. Check pages on your own domain first. An incomplete result produces a verification task instead of a claim that a citation disappeared."
+      }
+    },
+    {
+      "name": "Prioritize cited domains",
+      "id": "4ab4acbb-8f30-45c9-b862-52bc88f927cb",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2390,
+        780
+      ],
+      "parameters": {
+        "jsCode": "// Turn source overlap into a shortlist. A missing overview is not evidence of exclusion.\nconst rows=$input.all().map(i=>i.json), target=rows.find(r=>r.action==='review_target');\nif (!target) throw new Error('Missing target URL');\nconst host=url=>url.split(/[/?#]/)[2].toLowerCase().replace(/^www\\./,'');\nconst task=(reason,url=target.url,rank=target.position)=>({json:{reason,target:target.url,page:url,position:rank??'',target_evidence:target.citation_status}});\nif (target.missing_reference_links || target.missing_result_links || target.citation_status==='unresolved') return [task('verify_incomplete_links')];\nif (['no_overview','no_references'].includes(target.citation_status)) return [task('no_citation_comparison')];\nconst picks=new Map();\nfor(const r of rows){\n  if (r.url===target.url || r.citation_status!=='cited') continue;\n  const domain=host(r.url), prev=picks.get(domain);\n  if(!prev || (r.position??Infinity)<(prev.position??Infinity)) picks.set(domain,r);\n}\nconst tasks=[task(target.citation_status==='cited'?'record_cited_baseline':'check_target_answer')];\nfor(const r of [...picks.values()].sort((a,b)=>Number(host(b.url)===host(target.url))-Number(host(a.url)===host(target.url)) || (a.position??Infinity)-(b.position??Infinity)).slice(0,5)){\n  tasks.push(task(host(r.url)===host(target.url)?'check_alternate_own_page':r.listing==='ranked'?'compare_ranked_answer':'inspect_citation_only',r.url,r.position));\n}\nreturn tasks;"
+      }
+    },
+    {
+      "name": "Save review tasks",
+      "id": "45410845-439c-4b6d-9c8c-93aff5523b0b",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2700,
+        780
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "google-tasks.csv",
+          "headerRow": true
+        }
+      }
     }
   ],
   "connections": {
@@ -840,6 +885,22 @@
         [
           {
             "node": "Export source review",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prioritize cited domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prioritize cited domains": {
+      "main": [
+        [
+          {
+            "node": "Save review tasks",
             "type": "main",
             "index": 0
           }

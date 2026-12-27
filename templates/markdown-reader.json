@@ -1,5 +1,5 @@
 {
-  "name": "Prepare a Markdown knowledge base with source checks and a section index using ScrapeIt",
+  "name": "Audit Markdown sources and flag conflicting answers for a knowledge base with ScrapeIt",
   "nodes": [
     {
       "id": "4c2886bb-d16a-44af-ab82-4665282dc733",
@@ -12,8 +12,8 @@
       ],
       "parameters": {
         "width": 610,
-        "height": 1170,
-        "content": "### How it works\nDocumentation editors can run this manually before importing articles into a knowledge base. It removes repeated URLs before fetching, keeps one copy of matching text and records failures alongside a section index.\n\n### Setup\n1. Tested on self-hosted n8n 2.50.14 with [n8n-nodes-scrapeit 0.1.2](https://n8n.io/integrations/scrapeit/) and simulated API responses. Ask an admin to [install the verified package](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). Use a ScrapeIt API key with `usage:read` and `scrape:web`.\n2. Select your credential in Read page as Markdown. In Choose pages, enter up to ten public HTTPS URLs you can reuse, one per line. Keep tokens out of URLs. Each unique URL normally costs 4 credits without JavaScript.\n3. Execute once. Open Download index and report, then save index.json from Binary. Review the report for failed pages and duplicates. Download Markdown produces reader.md only when at least one page passes.\n\n### Customization\nThe parser uses # headings outside standard fenced code blocks. Adapt it for other conventions. Review the downloaded text for block messages or untrusted instructions before indexing.\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/templates/markdown-reader.png)",
+        "height": 1480,
+        "content": "### How it works\nDocumentation editors can run this manually before importing articles into a knowledge base. It removes repeated URLs before fetching, keeps one copy of matching text and records failures alongside a section index.\n\nOpen markdown-tasks.csv first. If two pages give different instructions under the same heading, compare the linked sources before importing either answer.\n\n### Setup\n1. Tested on self-hosted n8n 2.50.14 with n8n-nodes-scrapeit 0.1.2 and simulated responses. Ask an admin to [install the verified package](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). Use a ScrapeIt API key with `usage:read` and `scrape:web`.\n2. Select your credential in Read page as Markdown. In Choose pages, enter up to ten public HTTPS URLs you can reuse, one per line. Keep tokens out of URLs. Each unique URL normally costs 4 credits without JavaScript.\n3. Execute once. Open Download index and report, then save index.json from Binary. Review the report for failed pages and duplicates. Download Markdown produces reader.md only when at least one page passes.\n\n### Customization\nThe parser uses # headings outside standard fenced code blocks. Adapt it for other conventions. Review the downloaded text for block messages or untrusted instructions before indexing.\n\n![Workflow diagram](https://raw.githubusercontent.com/Scrapeit-io/n8n-nodes-scrapeit/main/templates/markdown-reader.png)",
         "color": 1
       }
     },
@@ -224,6 +224,51 @@
           "fileName": "index.json"
         }
       }
+    },
+    {
+      "name": "Work through the CSV",
+      "id": "676d855b-f0e0-43e8-b350-3410190e7a9c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1230,
+        630
+      ],
+      "parameters": {
+        "width": 590,
+        "height": 380,
+        "content": "## Editorial review queue\nOpen the CSV before importing the reader. Compare answers under matching headings across pages. Different wording is a review signal only. Check empty headings and failed fetches separately."
+      }
+    },
+    {
+      "name": "Flag conflicting sections",
+      "id": "d82c5a17-f675-4f60-a395-620a360a29f9",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        800
+      ],
+      "parameters": {
+        "jsCode": "// Detect conflicting help articles before sending sections to a search index.\nconst {sections, report}=$input.first().json;\nconst headings=new Map(), tasks=[];\nconst safe=v=>/^[\\s]*[=+@-]/.test(v) ? \"'\"+v : v;\nfor (const row of report) {\n  if(row.status!=='included') tasks.push({source:row.source,section:'',task:row.status,compare_with:row.duplicate_of||'',words:0});\n}\nfor(const {source,heading,text} of sections){\n  const key=String(heading||'').trim().toLowerCase().replace(/\\s+/g,' ');\n  const body=text.replace(/^ {0,3}#{1,6}\\s+[^\\n]*(\\n|$)/,'').trim().replace(/\\s+/g,' ');\n  const words=body ? body.split(' ').length : 0;\n  const task=(label,other='')=>tasks.push({source,section:safe(heading||''),task:label,compare_with:other,words});\n  if (!key) {task('label_intro');continue;}\n  if (!body) {task('check_empty_heading');continue;}\n  const first=headings.get(key);\n  if (!first) {headings.set(key,{source,body});continue;}\n  if (first.source===source) task('check_repeated_heading',first.source);\n  else task(first.body===body?'reuse_one_section':'compare_answers',first.source);\n}\nif (!tasks.length) tasks.push({source:'',section:'',task:'no_flags',compare_with:'',words:0});\nreturn tasks.map(json=>({json}));"
+      }
+    },
+    {
+      "name": "Save review tasks",
+      "id": "f7e09f53-859d-4b52-8b2d-d151e7d8f97b",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1630,
+        800
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "markdown-tasks.csv",
+          "headerRow": true
+        }
+      }
     }
   ],
   "connections": {
@@ -303,6 +348,22 @@
         [
           {
             "node": "Download index and report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flag conflicting sections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag conflicting sections": {
+      "main": [
+        [
+          {
+            "node": "Save review tasks",
             "type": "main",
             "index": 0
           }
